@@ -1,0 +1,27 @@
+{
+  "model": "lstm",
+  "girdi_boyutu": 2,
+  "gizli_boyut": 64,
+  "katman_sayisi": 2,
+  "dropout": 0.2,
+  "lr": 0.001,
+  "pencere": 30,
+  "batch": 128,
+  "hedef_tipi": "getiri",
+  "ozellik_tipi": "goreli",
+  "ozellik_secimi": [
+    3
+  ],
+  "ufuk": 1,
+  "piyasa": [
+    "USDTRY"
+  ],
+  "kayip": "mse",
+  "seed": 44,
+  "en_iyi_val_loss": 0.5735521101938788,
+  "en_iyi_epoch": 7,
+  "toplam_epoch": 17,
+  "sure_sn": 28.2,
+  "egitim_son": "2025-05-13",
+  "dogrulama_son": "2026-02-09"
+}

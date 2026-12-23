@@ -1,0 +1,32 @@
+{
+  "model": "lstm",
+  "girdi_boyutu": 2,
+  "gizli_boyut": 64,
+  "katman_sayisi": 2,
+  "dropout": 0.2,
+  "lr": 0.001,
+  "pencere": 30,
+  "batch": 128,
+  "hedef_tipi": "goreli_getiri",
+  "ozellik_tipi": "goreli",
+  "ozellik_secimi": [
+    3
+  ],
+  "ufuk": 1,
+  "piyasa": [
+    "XU100"
+  ],
+  "kayip": "mse",
+  "seed": 43,
+  "sinirlar": [
+    "2025-05-13",
+    "2026-02-09"
+  ],
+  "sabit_epoch": null,
+  "en_iyi_val_loss": 0.6234310879174386,
+  "en_iyi_epoch": 22,
+  "toplam_epoch": 32,
+  "sure_sn": 63.1,
+  "egitim_son": "2025-05-13",
+  "dogrulama_son": "2026-02-09"
+}

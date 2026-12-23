@@ -1,0 +1,10 @@
+# Python'un otomatik ürettiği dosyalar
+__pycache__/
+*.pyc
+
+# Editör ve sistem dosyaları
+.vscode/
+.idea/
+desktop.ini
+Thumbs.db
+.DS_Store

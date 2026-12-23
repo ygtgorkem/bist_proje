@@ -1,0 +1,575 @@
+% Final Rapor (Deliverable 3) - MYZ301 Derin Ogrenmeye Giris
+\documentclass[11pt]{article}
+
+\setlength{\topmargin}{-1.4cm}
+\setlength{\oddsidemargin}{0.1cm}
+\setlength{\textwidth}{16.5cm}
+\setlength{\textheight}{23.8cm}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[turkish,provide=*,shorthands=:!]{babel}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\pretocmd{\section}{\Needspace{10\baselineskip}}{}{}
+\pretocmd{\subsection}{\Needspace{8\baselineskip}}{}{}
+\widowpenalty=10000
+\clubpenalty=10000
+\interlinepenalty=10000
+\predisplaypenalty=10000
+\raggedbottom
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\setlist{itemsep=1pt, topsep=3pt}
+\usepackage{amsmath,amssymb}
+\usepackage[font=small]{caption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=[RGB]{0,51,160},
+            citecolor=[RGB]{0,51,160}, urlcolor=[RGB]{0,51,160}}
+\setlength{\textfloatsep}{8pt}
+\setlength{\intextsep}{6pt}
+
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textbf{\textit{MYZ301 Derin Öğrenmeye Giriş}}}
+\rhead{\textbf{\textit{Final Rapor}}}
+\lfoot{\textbf{\textit{Sayfa \thepage/\pageref*{LastPage}}}}
+\rfoot{\textbf{\textit{240711006}}}
+\renewcommand{\footrulewidth}{0.7pt}
+\renewcommand{\headrulewidth}{0.7pt}
+
+\newcommand{\OgrenciAdi}{Yiğit Görkem Özer}
+\newcommand{\OgrenciNo}{240711006}
+\newcommand{\ProjeBasligi}{BIST 100 Endeksinden Seçilen 20 Hissenin Ortak LSTM ve GRU Modelleriyle Fiyat Tahmini}
+
+\begin{document}
+
+% ============================== KAPAK ==============================
+\begin{titlepage}
+\begin{center}
+\vspace*{3\baselineskip}
+{\huge \textbf{Derin Öğrenmeye Giriş (MYZ301)}}
+
+\vspace*{2\baselineskip}
+{\LARGE \textbf{Dönem Projesi --- Final Rapor}}
+
+\begin{large}
+\vspace*{4\baselineskip}
+Proje Başlığı:
+
+\vspace*{\baselineskip}
+\textbf{\ProjeBasligi}
+
+\vspace*{4\baselineskip}
+Hazırlayan:
+
+\vspace*{\baselineskip}
+\OgrenciAdi
+
+\vspace*{2\baselineskip}
+Öğrenci No:
+
+\vspace*{\baselineskip}
+\OgrenciNo
+
+\vspace*{2\baselineskip}
+Üniversite:
+
+\vspace*{\baselineskip}
+Atatürk Üniversitesi
+
+\vspace*{2\baselineskip}
+Tarih:
+
+\vspace*{\baselineskip}
+Aralık 2026
+\end{large}
+\end{center}
+\end{titlepage}
+
+% ============================== 1. OZET ==============================
+\section*{Özet}
+\addcontentsline{toc}{section}{Özet}
+
+Bu çalışmada BIST 100'den seçilen 20 hissenin ertesi gün kapanış fiyatı, tüm hisselerden birlikte öğrenen ortak bir LSTM modeliyle tahmin edilmeye çalışılmış ve sonuç iki basit yöntemle karşılaştırılmıştır: ``yarın = bugün'' (persistence) ve ``hissenin ortalama günlük yükselişi'' (drift). 11 Kasım 2021--11 Kasım 2026 arasındaki 24.604 günlük kayıt üzerinde 21 farklı ayar, her biri 3 farklı seed ile denenmiştir. Doğrulama setinde en iyi model (kapanış getirisi + BIST 100 getirisi, 3 modelin ortalaması) persistence'a göre RMSE'yi \%1.8 azaltmış ve yön doğruluğunu \%54.9'a çıkarmıştır. Ancak \textbf{test setinde bu model persistence'tan \%9 daha kötü sonuç vermiş, yön doğruluğu \%48.2'ye düşmüştür.} Hocanın önerdiği bölmede (eğitim: verinin ilk 10 ayı + son 10 ayı, test: aradaki 3.4 yıl) aynı model persistence'a göre \%2.3 daha kötü kalmış, 2023 ve 2026 başında persistence'ı az farkla geçmiştir. Hata analizi ve açıklanabilirlik incelemesi, modelin yükselen bir piyasada ``endeks düşünce ertesi gün toparlanır'' kuralını öğrendiğini ve bu kuralın piyasanın \%15 düştüğü test döneminde çöktüğünü göstermiştir. Test sonrası ek analizlerde soru ``hisse yarın endeksten iyi mi gidecek?'' biçiminde değiştirildiğinde zayıf ama dönemler arasında tutarlı bir sinyal bulunmuştur. Bu soruda 14 dönem boyunca yapılan karşılaştırmada en iyi sonucu derin öğrenme değil, son 10 ayla eğitilen LightGBM vermiştir. Sonuç olarak bu veri ve problemde derin öğrenme, basit yöntemlere karşı güvenilir bir üstünlük sağlamamıştır. Çalışma boyunca yapılan hatalar ve geri dönülen kararlar Bölüm~\ref{sec:kisitlar}'te açıkça listelenmiştir. Bu çalışma yatırım tavsiyesi değildir.
+
+% ============================== 2. GIRIS ==============================
+\section{Giriş}
+
+Hisse senedi fiyatlarını tahmin etmek, finans ve makine öğrenmesinin en çok çalışılan problemlerinden biridir. Derin öğrenme modelleri, özellikle sıralı verilerdeki ilişkileri öğrenebilen LSTM~\cite{hochreiter1997} ve GRU~\cite{cho2014} ağları bu alanda sıkça kullanılmaktadır~\cite{sezer2020}. Öte yandan etkin piyasa hipotezine~\cite{fama1970} göre geçmiş fiyatlar zaten fiyata yansımış olduğundan, geçmiş fiyatlardan ertesi günü tahmin etmek beklenenden çok daha zordur.
+
+Bu proje, dersin temel araştırma sorusuna cevap aramaktadır: \textit{Derin öğrenme modeli basit bir referans yöntemi geçebiliyor mu? Geçemiyorsa bunu hangi faktörler açıklıyor?} Proje boyunca bu soruya önce fiyat tahmini, sonra (test sonrası ek analiz olarak) göreli getiri sıralaması üzerinden bakılmıştır.
+
+% ============================== 3. PROBLEM TANIMI ==============================
+\section{Problem Tanımı}
+
+\begin{itemize}
+  \item \textbf{Problem:} 20 BIST hissesinin bir sonraki işlem günündeki kapanış fiyatını tahmin etmek.
+  \item \textbf{Önemi:} Fiyat tahmini yatırım, risk yönetimi ve portföy kararları için temel bir girdidir. Ayrıca finansal veride derin öğrenmenin gerçekte ne kadar işe yaradığını görmek, yöntemi doğru kullanmak açısından önemlidir.
+  \item \textbf{Neden derin öğrenme:} Fiyat günden güne ilerleyen bir dizidir. LSTM ve GRU, dizideki geçmiş bilgiyi kapı mekanizmalarıyla saklayıp gerekli olanı kullanabilir.
+  \item \textbf{Girdi:} Bir hissenin son 30 işlem gününe ait özellikler (ana deneylerde günlük getiriler; bazı deneylerde OHLCV, teknik indikatörler, BIST 100 ve dolar/TL getirisi).
+  \item \textbf{Çıktı:} Ertesi günün kapanış fiyatı (TL). Ek analizde: hissenin ertesi gün BIST 100'e göre fazla getirisi.
+  \item \textbf{Problem tipi:} Zaman serisi tahmini (forecasting), regresyon. Ek analizde sıralama (ranking).
+\end{itemize}
+
+% ============================== 4. ILGILI CALISMALAR ==============================
+\section{İlgili Çalışmalar}
+
+\textbf{Etkin piyasa hipotezi.} Fama~\cite{fama1970}, fiyatların mevcut bilgiyi yansıttığını ve zayıf formda geçmiş fiyatlardan sistematik kazanç elde edilemeyeceğini öne sürmüştür. Bu çalışmanın ana bulgusu da bu hipotezle uyumludur.
+
+\textbf{LSTM ile hisse tahmini.} Fischer ve Krauss~\cite{fischer2018}, S\&P 500 hisselerinin 1992--2015 arasındaki yönünü LSTM ile tahmin etmiş; LSTM'in rastgele orman, derin sinir ağı ve lojistik regresyondan iyi olduğunu, ancak getirilerin 2010 sonrasında belirgin biçimde azaldığını göstermiştir. Yazarlar modelin seçtiği hisselerin yüksek oynaklık ve kısa vadeli tersine dönüş (short-term reversal) özelliği taşıdığını bulmuştur. Bu, bizim açıklanabilirlik analizimizde gördüğümüz ``düşüşten sonra toparlanma'' kuralına benzemektedir. Sezer ve arkadaşları~\cite{sezer2020}, 2005--2019 arasında finansal zaman serisi tahmininde derin öğrenme kullanan çalışmaları derlemiştir.
+
+\textbf{Makine öğrenmesi ile getiri tahmini.} Gu, Kelly ve Xiu~\cite{gu2020}, birçok makine öğrenmesi yöntemini karşılaştırmış ve en iyi sonuçları ağaç modelleri ile sinir ağlarının verdiğini, en güçlü sinyallerin momentum, likidite ve oynaklık türevleri olduğunu raporlamıştır. Bizim walk-forward sonuçlarımızda da en iyi yöntem bir ağaç modeli (LightGBM~\cite{ke2017}) olmuştur.
+
+\textbf{BIST üzerine çalışmalar.} BIST hisseleri üzerinde LSTM tabanlı fiyat tahmini yapan çalışmalar bulunmaktadır; örneğin Gülmez~\cite{gulmez2024} LSTM'i bir optimizasyon algoritmasıyla birlikte kullanmış, Saracık ve arkadaşları~\cite{saracik2023} BIST elektrik şirketlerinde LSTM'in GRU'dan biraz daha iyi olduğunu bulmuştur. Bu çalışmaların çoğu fiyat seviyesinde RMSE gibi ölçüler raporlamakta, basit persistence karşılaştırmasına ise sınırlı yer vermektedir. Bizim çalışmamız tam olarak bu karşılaştırmaya odaklanmaktadır.
+
+\textbf{Çoklu test ve veri gözetleme.} Harvey, Liu ve Zhu~\cite{harvey2016}, aynı veride çok sayıda yöntem denendiğinde bazılarının yalnızca şans eseri iyi görüneceğini ve bu yüzden bulgulara daha yüksek bir anlamlılık çıtası uygulanması gerektiğini göstermiştir. Bu uyarı, bizim 21 ayar arasından seçtiğimiz modelin testte çökmesini açıklamaya yardım etmektedir.
+
+% ============================== 5. VERI SETI ==============================
+\section{Veri Seti}
+
+\begin{table}[H]
+\centering \small
+\caption{Veri setinin tanımı.}
+\label{tab:veri}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Özellik & Değer \\
+\midrule
+Ad / kaynak & Yahoo Finance günlük fiyatları~\cite{yahoo}, \texttt{yfinance} kütüphanesiyle~\cite{yfinance} indirildi (11 Kasım 2026) \\
+Hisseler & ASELS, TUPRS, BIMAS, THYAO, AKBNK, KCHOL, EREGL, YKBNK, ISCTR, SAHOL, ASTOR, TCELL, GARAN, CCOLA, SISE, TAVHL, FROTO, MGROS, SASA, ENKAI \\
+Dönem & 11 Kasım 2021 -- 11 Kasım 2026 (yaklaşık 5 yıl) \\
+Kayıt sayısı & 24.604 günlük kayıt (temizlik sonrası). Çoğu hissede 1.253 gün; ASTOR 951 (18 Ocak 2023'te işlem görmeye başladı), SASA 1.100 \\
+Ek veri & BIST 100 endeksi (XU100.IS) ve dolar/TL (USDTRY=X), aynı tarih aralığı \\
+Özellikler & Açılış, en yüksek, en düşük, kapanış, hacim (OHLCV) \\
+Format & Hisse başına bir CSV dosyası, satır = işlem günü \\
+Sınıf dağılımı & Regresyon problemi olduğu için yok; getiri dağılımı Şekil~\ref{fig:eda}'de \\
+Bölme & Kronolojik, tüm hisselerde ortak tarih: eğitim $\le$ 13.05.2025 (\%70) $<$ doğrulama $\le$ 09.02.2026 (\%15) $<$ test $\le$ 11.11.2026 (\%15) \\
+Örnek (pencere) sayısı & Doğrulama 3.722, test 3.645 (30 günlük pencere) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{fig/02_normalize_fiyatlar.png}
+  \caption{İlk gününe bölünmüş kapanış fiyatları (log ölçek). Kesikli çizgiler eğitim/doğrulama ve doğrulama/test sınırları.}
+  \label{fig:fiyat}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\textwidth]{fig/03_getiri_histogrami.png}\hfill
+  \includegraphics[width=0.34\textwidth]{fig/04_hisse_korelasyon.png}
+  \caption{Solda: tüm hisselerin günlük log getiri dağılımı ve aynı ortalama/standart sapmalı normal dağılım. Sağda: hisseler arası günlük getiri korelasyonu.}
+  \label{fig:eda}
+\end{figure}
+
+\textbf{Veri analizi.} Şekil~\ref{fig:fiyat}'de hisselerin 5 yılda yaklaşık 3 ile 40 kat değer kazandığı görülmektedir (en yüksek ASELS, toplam getiri \%3.971). BIST 100, eğitimin sonundan doğrulamanın sonuna kadar \%42.7 yükselmiş, test döneminde ise \%15.4 düşmüştür. Bu rejim farkı sonuçları belirleyen en önemli etken olmuştur. Getiri histogramında değerler 0 civarında toplanmakta, dağılım normale göre sivri ve kuyrukları kalındır (hisselerin basıklık değeri 0.8--4.1). $-0.105$ ve $+0.095$'teki yığılmalar Borsa İstanbul'un \%10'luk taban/tavan sınırına karşılık gelmektedir. Korelasyon haritasında tüm hisseler pozitif ilişkilidir (genelde 0.35--0.5); en güçlü ilişkiler bankalar (AKBNK, YKBNK, ISCTR, GARAN; yaklaşık 0.8) ve holdingler (KCHOL--SAHOL) arasındadır. ASTOR en bağımsız hareket eden hissedir. Bu ortak hareket, tek bir ortak model kurmanın gerekçesidir.
+
+% ============================== 6. ON ISLEME ==============================
+\section{Veri Ön İşleme}
+
+Tüm adımlarda temel kural, modelin eğitim sırasında gelecekteki günlerin bilgisini görmemesidir. Ölçekleme gibi istatistikler yalnızca eğitim döneminden hesaplanmıştır.
+
+\begin{table}[H]
+\centering \small
+\caption{Ön işleme adımları ve gerekçeleri.}
+\label{tab:onisleme}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Adım & Ne yapıldı ve neden \\
+\midrule
+Temizlik & Tekrar eden tarihler, boş değerler, fiyatı $\le 0$ ya da hacmi 0 olan günler silindi (toplam 160 satır; 154'ü SASA). Bunlar gerçek işlem günü değildir. \\
+Bölünme düzeltmesi & Fiyatlar düzeltilmiş indirildi, ancak Yahoo CCOLA'nın Ağustos 2024'teki \%1000 bedelsizini düzeltmemişti (veride 1 Ağustos 2024'te $-$\%90.7). Borsa İstanbul'da günlük değişim yaklaşık \%10 ile sınırlı olduğundan, \%40'tan büyük günlük düşüş otomatik olarak bölünme sayıldı ve önceki fiyatlar oranına (1:11) bölündü. \\
+Kronolojik bölme & Rastgele bölme geleceği eğitime sızdırır. Tüm hisselerde aynı tarih sınırları kullanıldı. \\
+Hedef dönüşümü & Fiyat yerine günlük log getiri $\log(C_{t+1}/C_t)$ tahmin edildi; tahmin edilen getiri bugünkü fiyata uygulanarak TL fiyatı elde edildi (Bölüm~\ref{sec:sonuclar}'daki gerekçeyle). \\
+Göreli girdiler & Her günün OHLC'si bir önceki kapanışa göre log oran, hacim son 20 günün ortalamasına göre log oran olarak ifade edildi. Böylece girdiler de fiyat seviyesinden bağımsız oldu. \\
+Teknik indikatörler & 1/5/21 günlük getiri, RSI(14), MACD histogramı, fiyat/SMA20, fiyat/SMA50, 20 günlük oynaklık, hacim oranı. Sadece geçmiş günlerden hesaplandı. \\
+Ölçekleme & Her hisse kendi içinde z-skor ile ölçeklendi; ortalama ve standart sapma yalnızca eğitim döneminden alındı. \\
+Pencereleme & Son 30 gün $\rightarrow$ ertesi gün. Örnek hangi bölüme aitse hedef gününün tarihine göre atandı. \\
+Veri artırma & Uygulanmadı; yapay finansal örnekler günlerin zaman yapısını bozabilir. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================== 7. YONTEM ==============================
+\section{Yöntem}
+
+\textbf{Baseline'lar.} (1) \textit{Persistence}: yarının kapanışı bugünün kapanışıdır. (2) \textit{Drift}: yarın = bugün $\times e^{\mu}$; burada $\mu$ hissenin eğitim dönemindeki ortalama günlük log getirisidir. Drift, enflasyonun yarattığı ortalama yükselişi temsil eder; bir modelin gerçekten bir şey öğrendiğini söylemek için ikisini de geçmesi gerekir.
+
+\textbf{Ölçüler.} MAE, MSE, RMSE, $R^2$ ve MAPE TL üzerinden hesaplanmıştır. Fiyat seviyesinde basit tahmin bile $R^2 \approx 0.999$ aldığı için ana karşılaştırma ölçüsü \textbf{RMSE oranı} = RMSE$_{\text{model}}$ / RMSE$_{\text{persistence}}$ olarak seçilmiştir (1'in altı iyi). Ek olarak \textbf{yön doğruluğu} (fiyatın yükselip düşeceğini doğru bilme oranı) kullanılmıştır; \%50 yazı-turaya eşittir. Ek analizde her gün 20 hisse tahmine göre sıralanmış ve bu sıralamanın gerçek sıralamaya benzerliği bir \textbf{sıralama skoru} ile ölçülmüştür (0 = bilgi yok, 1 = kusursuz).
+
+\textbf{Deney protokolü.} Model seçimi yalnızca doğrulama setinde yapılmış, final model seçildikten sonra test setinde \textbf{tek bir kez} ölçülmüştür. Test sonucu görüldükten sonra yapılan tüm analizler ayrıca ``ek analiz'' olarak işaretlenmiştir. Test döneminden sonra gelen 12 Kasım -- 4 Aralık 2026 (17 işlem günü, 337 tahmin) hiçbir modelin görmediği ``ileri test'' olarak kullanılmıştır.
+
+% ============================== 8. MIMARI ==============================
+\section{Model Mimarisi}
+
+Tüm derin öğrenme modelleri aynı gövdeyi kullanır: girdi (batch, 30, $d$) $\rightarrow$ 2 katmanlı LSTM ya da GRU (64 gizli birim, katmanlar arası dropout) $\rightarrow$ son zaman adımının gizli durumu $\rightarrow$ dropout $\rightarrow$ tam bağlantılı katman (64 $\rightarrow$ 1). LSTM ile GRU arasındaki tek fark hücre tipidir; bu, karşılaştırmayı adil kılar. GRU iki kapılı olduğundan daha az parametre içerir (5 girdide LSTM 51.521, GRU 38.657 parametre). Tek ortak model 20 hissenin pencereleriyle birlikte eğitilmiştir.
+
+Ek analizde LSTM'e karşılaştırma için iki derin olmayan model daha eklenmiştir: \textbf{Ridge} (doğrusal regresyon) ve \textbf{LightGBM}~\cite{ke2017} (karar ağaçlarını üst üste ekleyerek öğrenen bir model). Bu iki modele son günün özellikleri ve son 5 günün ortalaması verilmiştir.
+
+% ============================== 9. DENEY DUZENI ==============================
+\section{Deney Düzeni}
+
+\begin{table}[H]
+\centering \small
+\caption{Eğitim ayarları ve ortam.}
+\label{tab:ayar}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Ayar & Değer \\
+\midrule
+Kayıp / optimizer & MSE / Adam~\cite{kingma2015}, öğrenme oranı 0.001 \\
+Batch / pencere & 128 / 30 gün \\
+Düzenlileştirme & Dropout 0.2, gradyan kırpma (norm $\le$ 1), erken durdurma (sabır 10, en fazla 100 epoch) \\
+Tekrar & Her ayar 3 seed (42, 43, 44); ensemble = 3 modelin tahmin ortalaması \\
+Ortam & Python 3.14, PyTorch 2.15.0, CPU (dizüstü bilgisayar, GPU yok) \\
+Kod & \texttt{src/} altındaki betikler; çalıştırma sırası README'de \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Kontrollü deneyler.} Her deney referans modelden \textit{yalnızca bir} ayarı değiştirmiştir: öğrenme oranı (0.0001, 0.01), pencere uzunluğu (10, 60 gün), dropout (0, 0.5). Ayrıca model tipi (GRU), girdi tipi (teknik indikatörler) ve tahmin ufku (5 ve 21 gün) denenmiştir. Teknik indikatör ve ufuk deneyleri, hocanın ``günlük, haftalık ve aylık değişime bak'' önerisi üzerine eklenmiştir.
+
+\textbf{Hocanın önerdiği bölme.} Final model ayarları ayrıca hocanın önerdiği bölmeyle de sınanmıştır: verinin ilk 10 ayı ile son 10 ayı birlikte eğitim, aradaki dönem test olarak kullanılmıştır (Bölüm~\ref{sec:hoca}).
+
+\textbf{Walk-forward doğrulama.} Ek analizde her yöntem Temmuz 2023 -- Aralık 2026 arasında 14 adet 3 aylık dönemde sınanmıştır. Her dönem için model yalnızca o dönemden önceki veriyle eğitilir. İki eğitim şeması karşılaştırılmıştır: \textit{genişleyen} (o güne kadarki tüm geçmiş) ve \textit{kayan} (yalnızca son 10 ay). Her iki şemada da eğitimden hemen sonraki 2 ay erken durdurma için ayrılmıştır.
+
+% ============================== 10. SONUCLAR ==============================
+\section{Sonuçlar}
+\label{sec:sonuclar}
+
+\subsection{Başlangıç: fiyat hedefinden getiri hedefine}
+
+Ara raporda model fiyatı doğrudan tahmin ediyordu ve 20 hissenin hiçbirinde persistence'ı geçemedi (Tablo~\ref{tab:hedef}). En büyük hata ASELS'teydi: fiyat eğitimde görülen seviyenin üstüne çıkınca tahminler 170--190 TL'de takıldı. Ölçekli hedef cinsinden doğrulama ortalaması eğitimin +1.5 standart sapma üstündeydi (ASELS'te +5.3, en fazla +10.1). Hedef getiri yapılınca bu fark $-$0.02'ye indi; girdiler de göreli yapılınca girdi tarafındaki kayma da ortadan kalktı.
+
+\begin{table}[H]
+\centering \small
+\caption{Hedef ve girdi tipinin etkisi (tek seed, doğrulama seti).}
+\label{tab:hedef}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
+\toprule
+Model & RMSE oranı & MAPE (\%) & Geçen hisse & ASELS oranı \\
+\midrule
+Fiyat hedefi, fiyat girdisi (ara rapor) & 2.839 & 2.32 & 0/20 & 7.130 \\
+Getiri hedefi, fiyat girdisi & 1.007 & 1.65 & 4/20 & 1.019 \\
+Getiri hedefi, göreli girdi & 0.999 & 1.64 & 8/20 & 0.998 \\
+\midrule
+Persistence / drift & 1.000 / 0.998 & 1.64 / 1.64 & -- / 18/20 & 1.000 / 0.992 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Kontrollü deneyler ve iyileştirme turu}
+
+Tablo~\ref{tab:deney} deneylerin 3 seed ortalamasını vermektedir (girdi çıkarma deneyleri Bölüm~\ref{sec:ablation}'da). Tablodaki ``model/drift'' sütunu 1'in altındaysa model drift'ten iyidir; ``yön farkı'' drift'in yön doğruluğuna göre puan farkıdır. 3.722 örnekte rastgelelik sınırı (iki standart hata) yaklaşık $\pm$1.6 puandır.
+
+\begin{table}[H]
+\centering \small
+\caption{Kontrollü deneyler (getiri hedefi, göreli girdi; 3 seed ortalaması $\pm$ std, doğrulama seti).}
+\label{tab:deney}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccc}
+\toprule
+Grup & Deney & RMSE oranı & Model/drift & Yön farkı & En iyi epoch \\
+\midrule
+Referans & LSTM, OHLCV, lr 0.001, pencere 30, dropout 0.2 & 0.9984 $\pm$ 0.0004 & 1.0008 & $-$0.0 & 1.0 \\
+Model & GRU & 0.9989 $\pm$ 0.0004 & 1.0013 & +0.3 & 1.0 \\
+Öğrenme oranı & 0.0001 & 0.9971 $\pm$ 0.0000 & 0.9996 & 0.0 & 1.3 \\
+ & 0.01 & 1.0052 $\pm$ 0.0082 & 1.0077 & 0.0 & 2.3 \\
+Pencere & 10 gün & 0.9979 $\pm$ 0.0005 & 1.0003 & +0.1 & 1.0 \\
+ & 60 gün & 0.9980 $\pm$ 0.0006 & 1.0004 & +0.7 & 1.0 \\
+Dropout & 0.0 & 0.9989 $\pm$ 0.0010 & 1.0013 & $-$0.2 & 1.0 \\
+ & 0.5 & 0.9973 $\pm$ 0.0005 & 0.9998 & +1.0 & 1.3 \\
+Girdi & 9 teknik indikatör & 0.9951 $\pm$ 0.0011 & 0.9975 & +0.7 & 4.3 \\
+Ufuk & Sadece kapanış, 5 gün & 0.9875 $\pm$ 0.0032 & 0.9982 & 0.0 & 1.0 \\
+ & Sadece kapanış, 21 gün & 0.9688 $\pm$ 0.0032 & 0.9902 & 0.0 & 1.0 \\
+ & İndikatör, 5 gün & 0.9847 $\pm$ 0.0053 & 0.9953 & $-$1.4 & 2.0 \\
+ & İndikatör, 21 gün & 0.9783 $\pm$ 0.0147 & 0.9999 & $-$6.4 & 1.0 \\
+İyileştirme & Sadece kapanış + BIST 100 & 0.9879 $\pm$ 0.0046 & 0.9903 & +2.2 & 14.3 \\
+ & Sadece kapanış + dolar/TL & 0.9944 $\pm$ 0.0010 & 0.9968 & +1.8 & 7.0 \\
+ & Sadece kapanış + dolar + BIST 100 & 0.9938 $\pm$ 0.0030 & 0.9962 & +1.2 & 4.7 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Değişikliklerin etkisi.} Öğrenme oranı 0.01'de adımlar çok büyük olduğu için eğitim kararsızlaşmış (seed'ler arası fark yaklaşık 10 kat) ve en kötü sonuç alınmıştır. 0.0001'de ise model ortalama yükselişten başka bir şey öğrenememiş; yön doğruluğu üç seed'de de tam \%51.5'tir, yani her gün ``yükselir'' demektedir. Daha fazla dropout biraz iyileştirmiştir; model gürültüyü ezberlemeye yatkındır. Pencere uzunluğunun ve hücre tipinin (GRU) etkisi yoktur. Ufuk uzadıkça persistence'a göre oran iyileşir gibi görünse de bu, piyasanın ortalama yükselişinden kaynaklanmaktadır. Doğrulama döneminde aylık pencerelerin \%65.5'i yükselmiştir. Drift'e göre bakıldığında sadece kapanış modelleri drift ile aynı yön tahminini yapmakta, indikatörlü modeller ise drift'ten kötü kalmaktadır ($-$1.4 ve $-$6.4 puan). Dolar/TL katkı sağlamamış, BIST 100 ise doğrulamada en büyük iyileşmeyi vermiştir. Sadece kapanış modeline ayrıca dropout 0.5 (0.9943) ve Huber kaybı (0.9941) da denenmiş, belirgin bir fark çıkmamıştır; bu ikisiyle birlikte toplam 21 ayar denenmiştir. Ensemble her yapılandırmayı biraz iyileştirmiştir (örneğin BIST 100'lü model 0.9879 $\rightarrow$ 0.9819).
+
+\subsection{Eğitim analizi}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.32\textwidth]{fig/lstm_kayip_egrisi.png}\hfill
+  \includegraphics[width=0.32\textwidth]{fig/deney_referans_s42_kayip_egrisi.png}\hfill
+  \includegraphics[width=0.32\textwidth]{fig/deney_kapanis_endeks_s42_kayip_egrisi.png}
+  \caption{Eğitim ve doğrulama kaybı. Solda: fiyat hedefi (ara rapor). Ortada: getiri hedefi, OHLCV girdisi (referans). Sağda: final model (kapanış + BIST 100).}
+  \label{fig:kayip}
+\end{figure}
+
+\textbf{Model aşırı öğreniyor mu?} Getiri hedefli referans modelde \textbf{evet}: en iyi doğrulama kaybı 1. epoch'ta gelmiş; sonrasında eğitim kaybı düşmeye devam ederken doğrulama kaybı iyileşmemiştir (Şekil~\ref{fig:kayip}, ortada). Model ilk epoch'tan sonra gerçek örüntü yerine gürültü öğrenmektedir. Bu yüzden erken durdurma neredeyse tüm deneylerde 11. epoch civarında eğitimi kesmiştir. Girdi tek kapanış getirisine indirildiğinde ezberlenecek gürültü azalmış, en iyi epoch ortalama 9'a, BIST 100 eklenince 14'e çıkmıştır. Fiyat hedefli ilk modelde (solda) ise iki kayıp arasındaki büyük fark aşırı öğrenmeden değil, doğrulama fiyatlarının eğitim aralığı dışında kalmasından (dağılım kayması) kaynaklanmaktadır.
+
+\subsection{Final test sonucu}
+
+Doğrulama sonuçlarına göre ``sadece kapanış + BIST 100, 3 model ensemble'ı'' final model olarak seçilmiş ve test setinde bir kez ölçülmüştür.
+
+\begin{table}[H]
+\centering \small
+\caption{Final sonuçlar. Test sonucu tek seferlik ölçümdür.}
+\label{tab:final}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccc}
+\toprule
+Bölüm & Yöntem & MAE (TL) & RMSE (TL) & MAPE (\%) & RMSE oranı & Geçen & Yön (\%) \\
+\midrule
+Doğrulama & Persistence & 2.118 & 3.705 & 1.64 & 1.000 & -- & -- \\
+ & Drift & 2.127 & 3.696 & 1.64 & 0.998 & 18/20 & 51.5 \\
+ & LSTM: sadece kapanış & 2.107 & 3.672 & 1.63 & 0.991 & 19/20 & 53.9 \\
+ & \textbf{LSTM: kapanış + BIST 100} & 2.091 & 3.638 & 1.62 & \textbf{0.982} & 20/20 & \textbf{54.9} \\
+\midrule
+Test & Persistence & 3.537 & 6.158 & 1.98 & 1.000 & -- & -- \\
+ & Drift & 3.584 & 6.215 & 2.01 & 1.009 & 1/20 & 47.8 \\
+ & LSTM: sadece kapanış & 3.586 & 6.210 & 2.01 & 1.008 & 5/20 & 47.7 \\
+ & \textbf{LSTM: kapanış + BIST 100} & 3.931 & 6.710 & 2.23 & \textbf{1.090} & 0/20 & \textbf{48.2} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Test setinde hiçbir model persistence'ı geçememiştir.} Final model RMSE'de \%9 daha kötü, yön doğruluğunda rastgeleden ayırt edilemez çıkmıştır. Doğrulamada en çok katkı sağlayan BIST 100 bilgisi, testte en çok zarar veren bilgi olmuştur. Daha basit olan ``sadece kapanış'' modeli testte drift seviyesinde kalmış, yani daha sağlam çıkmıştır.
+
+\subsection{Test sonrası ek analizler}
+
+Bu bölümdeki analizler test sonucu görüldükten sonra yapılmıştır. Bu yüzden buradaki sonuçları ``kanıt'' değil ``teşhis'' olarak okumak gerekir; resmi test sonucu Tablo~\ref{tab:final}'dır.
+
+\textbf{Yeniden eğitim.} Final model, eğitim ve doğrulama verisinin tamamıyla (Şubat 2026'ya kadar) yeniden eğitilmiştir. Test setinde RMSE oranı 1.090'dan 1.074'e inmiş, ancak persistence yine geçilememiştir. Hiçbir modelin görmediği ileri test döneminde (12 Kasım -- 4 Aralık 2026) bu model persistence'ı geçmiştir (oran 0.966, 16/20 hisse). Ancak bu dönem yalnızca 17 işlem günüdür ve aynı model test döneminin en kötüsüdür; bu sonuç bir başarı kanıtı olarak kabul edilmemiştir.
+
+\textbf{Güncel veriyle ertesi gün tahmini.} Model yalnızca geçmiş veriyle değerlendirilmekle kalmamış, güncel veriyle de çalıştırılmıştır. \texttt{inference.py -{}-guncelle} komutu en güncel veriyi indirip final modelle her hisse için bir sonraki işlem gününü tahmin etmektedir. 4 Aralık 2026 verisiyle üretilen tahminler $-$\%0.39 (CCOLA) ile +\%0.65 (SASA) arasındadır; 20 hissenin 11'i için küçük bir yükseliş, 9'u için küçük bir düşüş beklenmektedir. Tahminlerin bu kadar küçük olması, modelin büyük hareketleri öngörememesiyle (Bölüm~\ref{sec:hata}) tutarlıdır. Bu çıktı modelin yeni veriyle çalıştığını gösterir; testteki sonuç nedeniyle tahminlerin doğru olacağı anlamına gelmez.
+
+\textbf{Soruyu değiştirmek: hisse endeksten iyi mi gidecek?} Test sonucundaki çöküşün nedeni piyasanın genel yönünün değişmesiydi. Bu etkiyi ortadan kaldırmak için hedef ``hissenin getirisi eksi BIST 100'ün getirisi'' olarak değiştirilmiş ve her gün 20 hisse bu tahmine göre sıralanmıştır. Piyasa yükselse de düşse de bu hedef sıfır civarında kalır. Teknik indikatörler ve BIST 100 girdili LSTM'in sıralama skoru doğrulamada 0.050, testte 0.034 olmuştur. Yani fiyat tahmininin aksine bu zayıf sinyal doğrulamadan teste taşınmıştır. 17 günlük ileri testte ise skor (0.032) güvenilir bir sonuç için çok kısa bir döneme dayanmaktadır.
+
+\textbf{Eğitim penceresi: tüm geçmiş mi, son 10 ay mı?} Kendi ek analizimizde her yöntem Temmuz 2023 -- Aralık 2026 arasındaki 14 adet 3 aylık dönemde ayrı ayrı sınanmıştır. Her dönemde model yalnızca o dönemden önceki veriyle eğitilmiş, iki seçenek karşılaştırılmıştır: tüm geçmişle eğitmek ve yalnızca son 10 ayla eğitmek (Tablo~\ref{tab:wf}).
+
+\begin{table}[H]
+\centering \small
+\caption{Eğitim penceresinin etkisi: 14 dönemin ortalama sıralama skoru ve skorun pozitif olduğu dönem sayısı.}
+\label{tab:wf}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Tüm geçmişle eğitim} & \multicolumn{2}{c}{Son 10 ayla eğitim} \\
+Yöntem & Skor & Pozitif dönem & Skor & Pozitif dönem \\
+\midrule
+LSTM & 0.012 & 9/14 & 0.014 & 9/14 \\
+LightGBM & $-$0.004 & 4/14 & \textbf{0.017} & 9/14 \\
+Ridge (doğrusal) & \textbf{0.016} & 9/14 & 0.011 & 10/14 \\
+\midrule
+Basit kural: dün endeksi geçen hisse & \multicolumn{4}{c}{0.009 \quad (8/14)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+Son 10 ayla eğitmek esnek modelleri iyileştirmiştir: LightGBM'in skoru $-$0.004'ten 0.017'ye, LSTM'inki 0.012'den 0.014'e çıkmıştır. Doğrusal Ridge ise kötüleşmiştir (0.016 $\rightarrow$ 0.011). Yorumumuz şudur: esnek modeller eski piyasa koşullarının ayrıntılarını da ezberlediği için güncel veriye sınırlanmak onlara yaramıştır; doğrusal model ise yalnızca genel eğilimi öğrendiği için daha fazla veriden fayda görmüştür. Bu karşılaştırmada en iyi yöntem derin öğrenme değil, son 10 ayla eğitilen LightGBM olmuştur. Hisseleri her gün kendi aralarında ölçekleyen bir varyasyonunda skoru 0.021'e çıkmış ve 14 dönemin 10'unda pozitif kalmıştır. Ancak 16 farklı ayar denendiği için~\cite{harvey2016} bu sonuç ``umut verici ama kesin değil'' olarak değerlendirilmiştir. Ayrıca LSTM, MSE dışında doğrudan sıralamayı hedefleyen bir kayıp fonksiyonuyla da denenmiş ve daha kötü sonuç vermiştir.
+
+\subsection{Hocanın önerdiği bölme}
+\label{sec:hoca}
+
+Hocanın önerisi şudur: 11 Kasım 2021'den 10 ay ileri, 4 Aralık 2026'dan 10 ay geri gidilir; bu iki aralıktaki verilerle model eğitilir, kalan dönemle test edilir. Böylece model hem verinin başındaki hem de sonundaki piyasa koşullarını görür ve aradaki uzun dönemde sınanır (Şekil~\ref{fig:hoca_zaman}). Bu bölme final model ayarlarıyla (LSTM, kapanış getirisi + BIST 100 getirisi, 3 seed ortalaması) ve daha basit ``sadece kapanış'' ayarıyla uygulanmıştır.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.66\textwidth]{fig/hoca_bolme_zaman.png}
+  \caption{Hocanın önerdiği bölme. Mavi: eğitim (11.11.2021 -- 11.09.2022 ve 04.02.2026 -- 04.12.2026). Turuncu: test (12.09.2022 -- 03.02.2026). Siyah çizgi BIST 100 endeksi.}
+  \label{fig:hoca_zaman}
+\end{figure}
+
+Uygulamada üç noktaya dikkat edilmiştir: (1) ikinci eğitim bloğunun ilk 30 günündeki örnekler atılmıştır, çünkü bu örneklerin girdileri test dönemine düşmektedir; (2) ayrı bir doğrulama dönemi olmadığı için teste bakmamak amacıyla epoch sayısı daha önce doğrulamada bulunan değerlerle sabitlenmiştir (sadece kapanış 9, kapanış + BIST 100 14); (3) ölçekleme yalnızca eğitim satırlarından yapılmıştır. Eğitimde 6.840, testte 16.881 örnek vardır.
+
+\begin{table}[H]
+\centering \small
+\caption{Hocanın önerdiği bölmede test sonuçları (12.09.2022 -- 03.02.2026).}
+\label{tab:hoca}
+\resizebox{0.95\textwidth}{!}{\begin{tabular}{lcccc}
+\toprule
+Yöntem & RMSE oranı & MAPE (\%) & Persistence'ı geçen hisse & Yön (\%) \\
+\midrule
+Persistence (yarın = bugün) & 1.000 & 2.01 & -- & -- \\
+Drift (ortalama yükseliş) & 1.001 & 2.02 & 13/20 & 51.5 \\
+LSTM: sadece kapanış & 1.008 & 2.06 & 6/20 & 50.9 \\
+LSTM: kapanış + BIST 100 (final ayarlar) & 1.023 & 2.08 & 0/20 & 52.2 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{fig/hoca_bolme_yil.png}
+  \caption{Hocanın bölmesinde test döneminin yıllarına göre RMSE oranı. Kırmızı çizginin altı persistence'tan iyidir.}
+  \label{fig:hoca_yil}
+\end{figure}
+
+Bu bölmede de hiçbir model persistence'ı genel olarak geçememiştir; ancak final ayarlarla eğitilen model persistence'a çok yaklaşmıştır (RMSE oranı 1.023; asıl test setinde 1.090). Yıllara bakıldığında (Şekil~\ref{fig:hoca_yil}) model 2023'te (0.983) ve 2026 başında (Ocak ve Şubat'ın ilk günleri; 0.974) persistence'ı geçmiş, 2024 ve 2025'te ise geride kalmıştır (1.040 ve 1.038). Yön doğruluğu (\%52.2) drift'ten (\%51.5) biraz yüksektir. Yorumumuz şudur: model eğitimde hem 2022'nin yükselişini hem 2026'nın düşüşünü gördüğü için tek yönlü bir ``dipten al'' kuralına daha az bağlı kalmış ve asıl testteki kadar büyük hatalar yapmamıştır; ancak günlük fiyat hareketindeki gürültü yine baskın çıkmıştır.
+
+Bu sonuç iki nedenle dikkatli okunmalıdır: test dönemi asıl testten farklı olduğu için 1.023 ile 1.090 birebir karşılaştırılamaz; ayrıca final ayarlar daha önce bu dönemin bir kısmını kapsayan doğrulama setinde seçildiği için sonuç hafif iyimser olabilir.
+
+% ============================== 11. ABLATION ==============================
+\section{Ablation Çalışması}
+\label{sec:ablation}
+
+Referans modelden bileşenler tek tek çıkarılmış ya da eklenmiştir (Tablo~\ref{tab:ablation}, doğrulama seti, 3 seed ortalaması).
+
+\begin{table}[H]
+\centering \small
+\caption{Ablation (doğrulama seti, 3 seed ortalaması). ``Yön farkı'': drift'in yön doğruluğuna göre puan farkı.}
+\label{tab:ablation}
+\begin{tabular}{lcccccc}
+\toprule
+Model & Hacim & OHLC & 2. katman & Dropout & RMSE oranı & Yön farkı \\
+\midrule
+Referans & \checkmark & \checkmark & \checkmark & 0.2 & 0.9984 & $-$0.0 \\
+Dropout'suz & \checkmark & \checkmark & \checkmark & 0 & 0.9989 & $-$0.2 \\
+Tek katman & \checkmark & \checkmark & -- & 0.2 & 0.9985 & +0.9 \\
+Hacimsiz & -- & \checkmark & \checkmark & 0.2 & 0.9972 & +0.8 \\
+Sadece kapanış & -- & sadece C & \checkmark & 0.2 & \textbf{0.9920} & \textbf{+2.1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En ilginç bulgu, \textbf{girdi azaldıkça sonucun iyileşmesidir}. Açılış, en yüksek, en düşük ve hacim bilgisi modele yardım etmemekte, ezberlenecek gürültü eklemektedir. Dropout'u kaldırmak sonucu biraz kötüleştirmiş, ikinci katmanı kaldırmak ise değiştirmemiştir; fazladan kapasite kullanılmamaktadır.
+
+% ============================== 12. HATA ANALIZI ==============================
+\section{Hata Analizi}
+\label{sec:hata}
+
+Hata analizi final modelin test seti tahminleri üzerinde yapılmıştır. ``İyi'' örnekler için fiyatın en az \%1 oynadığı ve yönün doğru bilindiği günler seçilmiştir; fiyatın neredeyse hiç değişmediği günler kolay olduğundan dışarıda bırakılmıştır.
+
+\begin{table}[H]
+\centering \small
+\caption{En iyi ve en kötü 5 test tahmini (değişimler yüzde).}
+\label{tab:hata}
+\begin{tabular}{llcccccc}
+\toprule
+ & Hisse & Tarih & Dünkü (TL) & Gerçek & Tahmin & Hata & BIST 100 o gün \\
+\midrule
+İyi & TAVHL & 14.10.2026 & 268.25 & +1.12 & +1.12 & 0.00 & $-$1.08 \\
+ & SASA & 09.11.2026 & 1.58 & +3.16 & +3.16 & 0.00 & +2.00 \\
+ & SAHOL & 09.11.2026 & 87.30 & +1.26 & +1.24 & 0.02 & +2.00 \\
+ & CCOLA & 13.10.2026 & 82.45 & +1.46 & +1.49 & 0.04 & +0.82 \\
+ & ASTOR & 28.10.2026 & 172.40 & +2.38 & +2.34 & 0.04 & +0.13 \\
+\midrule
+Kötü & ASTOR & 30.09.2026 & 209.30 & $-$9.97 & +8.09 & 20.06 & $-$2.79 \\
+ & SASA & 02.10.2026 & 2.29 & $-$15.72 & $-$0.39 & 18.19 & +0.17 \\
+ & EREGL & 23.10.2026 & 35.10 & $-$9.97 & +4.39 & 15.95 & $-$0.92 \\
+ & ASTOR & 29.09.2026 & 232.53 & $-$9.99 & +4.11 & 15.66 & $-$2.40 \\
+ & SASA & 26.10.2026 & 1.64 & $-$4.88 & +8.30 & 13.86 & +0.31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{fig/hata_analizi.png}
+  \caption{Solda: test setinde tahmin edilen ve gerçek günlük değişim. Sağda: o gün fiyatın ne kadar oynadığına göre ortalama mutlak hata.}
+  \label{fig:hata}
+\end{figure}
+
+\textbf{Hatalar neden oluştu?}
+\begin{itemize}
+  \item \textbf{Dağılım kayması / rejim değişimi:} En kötü 5 tahminin tamamı Eylül--Ekim 2026'daki düşüş dönemindendir. Model bu iki ayda persistence'tan sırasıyla \%31 ve \%73 daha fazla hata yapmış; Ekim'de ortalama günlük +\%2.2 yükseliş tahmin ederken gerçek değişim $-$\%0.5 olmuştur. Şubat--Ağustos arasında ise oran 0.90--1.03'tür, yani model persistence ile neredeyse aynıdır.
+  \item \textbf{Ardışık taban günleri:} ASTOR ve EREGL üst üste tabana inerken model her seferinde güçlü bir toparlanma beklemiştir (ASTOR'da $-$\%10 günü için +\%8 tahmin). Bu, Bölüm~\ref{sec:xai}'de görülen ``düşüşten sonra toparlanma'' kuralının sonucudur.
+  \item \textbf{Veri kalitesi:} SASA'nın 2 Ekim'deki $-$\%15.7'lik değişimi \%10 sınırını aşmaktadır. Bu, SASA'da silinen geçersiz günler nedeniyle iki kayıt arasında birden fazla işlem gününün kalmasından kaynaklanıyor olabilir (gürültülü etiket).
+  \item \textbf{Hareket büyüklüğü:} Model ortalama $\pm$\%0.74'lük değişim tahmin ederken gerçek ortalama $\pm$\%1.98'dir; büyük hareketleri öngörememektedir. Toplam hatanın \%45.7'si fiyatın \%2--5 oynadığı günlerden gelmektedir. Fiyatın \%1'den az değiştiği günlerde yön doğruluğu yalnızca \%43.3'tür.
+\end{itemize}
+
+
+
+% ============================== 13. ACIKLANABILIRLIK ==============================
+\section{Açıklanabilirlik}
+\label{sec:xai}
+
+Final modelin hangi girdilere baktığı, \textbf{Integrated Gradients}~\cite{sundararajan2017} ile 2.000 test örneği üzerinde incelenmiştir. Referans girdi olarak ölçekli verideki ``ortalama gün'' (sıfır) kullanılmıştır. Ek olarak, yalnızca bugünün değerini değiştirip modelin yarın için ne dediğine bakan bir tepki eğrisi çizilmiştir.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{fig/aciklanabilirlik.png}
+  \caption{Solda: 30 günün her biri için hisse ve BIST 100 getirisinin tahmine katkı payı. Sağda: bugünkü değişime göre modelin yarın tahmini.}
+  \label{fig:xai}
+\end{figure}
+
+\textbf{Girdideki hangi kanıt tahmine yol açtı?} Model kararlarının \textbf{\%85.1'ini BIST 100 getirisine}, \%14.9'unu hissenin kendi getirisine dayandırmaktadır. Son 5 gün toplam katkının \%32.3'ünü oluşturmaktadır; en etkili tek gün, tahminin yapıldığı gündür. Tepki eğrisi asıl açıklamayı vermektedir: \textbf{bugün endeks \%5.9 düşerse model yarın için +\%1.54 yükseliş tahmin etmektedir}. Yani model, yükselen bir piyasada çoğunlukla doğru olan ``dipten alım'' refleksini öğrenmiştir. Bu kural Eylül--Ekim 2026'daki ardışık düşüşlerde çöktüğü için hata analizindeki en büyük hatalar oluşmuştur. Fischer ve Krauss'un~\cite{fischer2018} LSTM modelinde bulduğu kısa vadeli tersine dönüş örüntüsü de benzerdir; onların çalışmasında da bu tür kazançlar zamanla azalmıştır.
+
+% ============================== 14. TARTISMA ==============================
+\section{Tartışma}
+
+\textbf{Derin öğrenme basit yöntemi geçti mi?} Fiyat tahmininde hayır. Doğrulamadaki küçük avantaj (\%1.8 daha az hata, \%54.9 yön doğruluğu) testte kaybolmuştur. Göreli sıralamada zayıf bir sinyal vardır, ancak bu soruda da en iyi sonucu derin öğrenme değil LightGBM vermiştir.
+
+\textbf{Performansı ne açıklıyor?}
+\begin{enumerate}
+  \item \textbf{Problemin doğası:} Günlük getirilerin büyük kısmı tahmin edilemez gürültüdür. Getiri histogramı (Şekil~\ref{fig:eda}) ve tüm getiri modellerinin 1. epoch'tan sonra gürültü öğrenmeye başlaması bunu göstermektedir. Bu, etkin piyasa hipoteziyle~\cite{fama1970} uyumludur.
+  \item \textbf{Dağılım kayması ve rejim değişimi:} Fiyat hedefi enflasyon nedeniyle eğitim aralığının dışına çıkmış (ASELS), getiri hedefinde ise piyasa yükselişten düşüşe geçmiştir. Göreli hedef, son 10 ayla eğitim ve hocanın önerdiği bölme (farklı piyasa dönemlerini eğitimde birlikte görmek), bu etkiyi azaltan çözümler olarak denenmiştir. Hocanın bölmesinde testteki kayıp \%9'dan \%2.3'e inmiştir; ancak test dönemi farklı olduğu için bu iki sayı birebir karşılaştırılamaz.
+  \item \textbf{Seçim yanlılığı:} 21 ayarı doğrulamada deneyip en iyisini seçmek, o döneme özgü bir örüntüyü seçmemize yol açmıştır. Doğrulamada en iyi olan BIST 100'lü model testte en kötü olmuştur. Tek bir doğrulama dönemi yerine walk-forward kullanmak bu riski azaltmaktadır.
+  \item \textbf{Basitlik:} Sadece kapanış girdili, daha basit model testte daha sağlam kalmıştır. Bu veri miktarında fazla girdi ve fazla esneklik, ezberlemeye dönüşmektedir.
+\end{enumerate}
+
+% ============================== 15. KISITLAR ==============================
+\section{Kısıtlar ve Yapılan Hatalar}
+\label{sec:kisitlar}
+
+\textbf{Kısıtlar.} (i) Yalnızca 20 hisse ve 5 yıllık veri kullanılmıştır; veri büyük ölçüde yükselen bir piyasayı kapsamaktadır. (ii) İleri test yalnızca 17 işlem günüdür. (iii) Bulunan zayıf sinyalin işlem maliyetleri (komisyon) düşüldükten sonra kazanç sağlayıp sağlamayacağı incelenmemiştir. (iv) Walk-forward analizinde süre nedeniyle tek seed kullanılmıştır. (v) Yalnızca fiyat ve hacim türevi bilgiler kullanılmış; haber, bilanço gibi temel veriler yoktur. (vi) Hocanın önerdiği bölmede ayrı bir doğrulama dönemi yoktur; epoch sayısı doğrulamada daha önce bulunan değerlerle sabitlenmiştir.
+
+\textbf{Şeffaflık: süreçte yapılan hatalar ve düzeltmeler.} Aşağıdaki hatalar proje sırasında yapılmış ve fark edildikten sonra düzeltilmiştir:
+\begin{enumerate}
+  \item \textbf{Fiyat hedefiyle başlanması:} İlk model fiyatı doğrudan tahmin ediyordu ve enflasyon nedeniyle başarısız oldu (ASELS'te persistence'tan 7 kat kötü). Ara raporda öngörülen çözüm (getiri hedefi) sonra uygulandı.
+  \item \textbf{Yanlış etiketlenen deney:} Getiri hedefini denemek için yapılan ilk çalıştırmada ayar dosyası değiştirilmediği için aslında fiyat modeli ikinci kez eğitilmişti. Bu fark edilip deney doğru ayarla tekrarlandı ve koda komut satırından hedef seçme özelliği eklendi.
+  \item \textbf{Veri hataları:} CCOLA'nın düzeltilmemiş bedelsizi ilk fiyat grafiğinde fark edildi ve otomatik düzeltme eklendi. Ara raporda ``SASA'da yaklaşık 150 gün eksik'' denmişti; aslında Yahoo verisinde bu 154 gün vardı ama hacmi ya da fiyatı geçersiz olduğu için temizlik sırasında silinmişti. Ara raporda ASTOR'un eleneceği tahmin edilmişti; eğitim döneminde yeterli günü olduğu için elenmedi.
+  \item \textbf{Yazılım hataları:} Pandas 3'te \texttt{stack()} fonksiyonunun boş değerleri artık atmaması nedeniyle histogramdaki normal dağılım eğrisi ilk sürümde çizilmedi; düzeltildi. Walk-forward kodunun ilk çalıştırmasında LightGBM ile ilgili iki hata (isim çakışması ve eksik kütüphane bağımlılığı) çıktı; düzeltildi. İlk walk-forward betiği çalıştırılmadan, son 10 ay karşılaştırmasını da içeren ikinci sürümle değiştirildi.
+  \item \textbf{Seçim yanlılığı:} Final model 21 ayar arasından doğrulama sonucuna göre seçildi ve testte başarısız oldu. Sonradan bakıldığında tek dönemlik doğrulamaya fazla güvenilmiştir.
+  \item \textbf{Test setinin görülmesi:} Yeniden eğitim, göreli hedef, walk-forward ve hocanın önerdiği bölme analizleri test sonucu görüldükten sonra yapıldı. Bu yüzden bu analizlerin test dönemindeki sonuçları ``ek analiz'' olarak ayrıca raporlanmış, resmi test sonucu olarak Tablo~\ref{tab:final} korunmuştur.
+  \item \textbf{Zayıf rakiple karşılaştırma:} İleri testte modelin yön doğruluğu drift'ten belirgin biçimde yüksek görünüyordu. Ancak drift her gün ``yükselir'' dediği ve bu dönemde günlerin yalnızca \%39.5'inde yükseliş olduğu için çok zayıf bir rakipti. Bu yüzden bu fark başarı kanıtı olarak kullanılmamıştır.
+\end{enumerate}
+
+\textbf{Yapay zekâ kullanımı beyanı.} Kodların yazılması, hata ayıklama ve bu raporun düzenlenmesinde bir yapay zekâ asistanından (Anthropic Claude) destek alınmıştır. Deneylerin büyük kısmı öğrencinin bilgisayarında çalıştırılmıştır; hocanın önerdiği bölme deneyi (Bölüm~\ref{sec:hoca}) ise süre kısıtı nedeniyle asistanın bulut ortamında (Linux, PyTorch 2.16, CPU), proje klasöründeki aynı kod ve veriyle çalıştırılmıştır. Deney kararları, sonuçlar ve yorumlar öğrenci tarafından gözden geçirilmiştir. Kullanılan kütüphaneler (PyTorch, LightGBM, pandas, NumPy, Matplotlib, yfinance) kaynakçada belirtilmiştir.
+
+% ============================== 16. SONUC ==============================
+\clearpage
+\section{Sonuç}
+
+Bu projede 20 BIST hissesi için ortak LSTM ve GRU modelleri kurulmuş; 21 kontrollü deney, ablation, hata analizi, açıklanabilirlik ve 14 dönemlik walk-forward analizi yapılmıştır. Ana bulgular şunlardır:
+\begin{enumerate}
+  \item Ertesi gün fiyat tahmininde derin öğrenme, ``yarın = bugün'' tahminini test setinde geçememiştir. Doğrulamadaki küçük avantaj piyasa rejimi değişince kaybolmuştur.
+  \item Açıklanabilirlik analizi, modelin endeks düşüşlerinden sonra toparlanma beklediğini ve hataların tam da bu kuralın çöktüğü dönemde yoğunlaştığını göstermiştir.
+  \item Soru göreli sıralamaya çevrildiğinde zayıf ama dönemler arasında tutarlı bir sinyal bulunmuştur. Bu soruda en iyi yöntem son 10 ayla eğitilen LightGBM'dir; güncel veriyle eğitmek esnek modelleri iyileştirmiştir.
+  \item Hocanın önerdiği bölmede (ilk 10 ay + son 10 ay ile eğitim, aradaki 3.4 yıl ile test) final model persistence'a çok yaklaşmış (RMSE oranı 1.023) ama onu geçememiştir; 2023 ve 2026 başında geçmiş, 2024--2025'te geride kalmıştır.
+  \item Basit yöntemler, dikkatli bir değerlendirme protokolü (iki baseline, çoklu seed, tek seferlik test, walk-forward) olmadan derin öğrenmenin başarısını olduğundan büyük gösterebilir.
+\end{enumerate}
+Gelecek çalışmalarda daha uzun bir dönem (farklı piyasa rejimleri), işlem maliyetli değerlendirme ve fiyat dışı bilgiler (haber, bilanço) denenebilir.
+
+% ============================== 17. KAYNAKLAR ==============================
+{\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0pt}
+\bibitem{fama1970} E.~F. Fama, ``Efficient Capital Markets: A Review of Theory and Empirical Work,'' \textit{The Journal of Finance}, 25(2), 383--417, 1970.
+\bibitem{hochreiter1997} S.~Hochreiter ve J.~Schmidhuber, ``Long Short-Term Memory,'' \textit{Neural Computation}, 9(8), 1735--1780, 1997.
+\bibitem{cho2014} K.~Cho vd., ``Learning Phrase Representations using RNN Encoder--Decoder for Statistical Machine Translation,'' \textit{EMNLP}, 2014.
+\bibitem{fischer2018} T.~Fischer ve C.~Krauss, ``Deep learning with long short-term memory networks for financial market predictions,'' \textit{European Journal of Operational Research}, 270(2), 654--669, 2018. \url{https://doi.org/10.1016/j.ejor.2017.11.054}
+\bibitem{sezer2020} O.~B. Sezer, M.~U. Gudelek ve A.~M. Ozbayoglu, ``Financial time series forecasting with deep learning: A systematic literature review: 2005--2019,'' \textit{Applied Soft Computing}, 90, 106181, 2020.
+\bibitem{gu2020} S.~Gu, B.~Kelly ve D.~Xiu, ``Empirical Asset Pricing via Machine Learning,'' \textit{The Review of Financial Studies}, 33(5), 2223--2273, 2020.
+\bibitem{harvey2016} C.~R. Harvey, Y.~Liu ve H.~Zhu, ``... and the Cross-Section of Expected Returns,'' \textit{The Review of Financial Studies}, 29(1), 5--68, 2016.
+\bibitem{gulmez2024} B.~Gülmez, ``Stock price prediction using the sand cat swarm optimization and an improved deep long short term memory network,'' \textit{Borsa Istanbul Review}, 24(S2), 32--46, 2024. \url{https://doi.org/10.1016/j.bir.2024.12.002}
+\bibitem{saracik2023} Ö.~Saracık vd., ``Stock Price Forecasting with Deep Learning Techniques,'' \textit{Alphanumeric Journal}, 2023. \url{https://doi.org/10.17093/alphanumeric.1357466}
+\bibitem{sundararajan2017} M.~Sundararajan, A.~Taly ve Q.~Yan, ``Axiomatic Attribution for Deep Networks,'' \textit{ICML}, 2017.
+\bibitem{ke2017} G.~Ke vd., ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,'' \textit{NeurIPS}, 2017.
+\bibitem{kingma2015} D.~P. Kingma ve J.~Ba, ``Adam: A Method for Stochastic Optimization,'' \textit{ICLR}, 2015.
+\bibitem{yahoo} Yahoo Finance, \url{https://finance.yahoo.com/}
+\bibitem{yfinance} yfinance, \url{https://ranaroussi.github.io/yfinance/}
+\bibitem{pytorch} PyTorch, \url{https://pytorch.org/}
+\end{thebibliography}
+}
+
+\end{document}

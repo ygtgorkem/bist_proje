@@ -1,0 +1,22 @@
+{
+  "model": "lstm",
+  "girdi_boyutu": 1,
+  "gizli_boyut": 64,
+  "katman_sayisi": 2,
+  "dropout": 0.2,
+  "lr": 0.001,
+  "pencere": 30,
+  "batch": 128,
+  "hedef_tipi": "getiri",
+  "ozellik_tipi": "goreli",
+  "ozellik_secimi": [
+    3
+  ],
+  "seed": 42,
+  "en_iyi_val_loss": 0.5703908861612261,
+  "en_iyi_epoch": 8,
+  "toplam_epoch": 18,
+  "sure_sn": 62.3,
+  "egitim_son": "2025-05-13",
+  "dogrulama_son": "2026-02-09"
+}

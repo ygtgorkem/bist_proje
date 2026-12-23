@@ -1,0 +1,30 @@
+{
+  "model": "lstm",
+  "girdi_boyutu": 1,
+  "gizli_boyut": 64,
+  "katman_sayisi": 2,
+  "dropout": 0.2,
+  "lr": 0.001,
+  "pencere": 30,
+  "batch": 128,
+  "hedef_tipi": "getiri",
+  "ozellik_tipi": "goreli",
+  "ozellik_secimi": [
+    3
+  ],
+  "ufuk": 1,
+  "piyasa": [],
+  "kayip": "mse",
+  "seed": 43,
+  "sinirlar": [
+    "2026-02-09",
+    "2026-02-09"
+  ],
+  "sabit_epoch": 9,
+  "en_iyi_val_loss": Infinity,
+  "en_iyi_epoch": 9,
+  "toplam_epoch": 9,
+  "sure_sn": 31.8,
+  "egitim_son": "2026-02-09",
+  "dogrulama_son": "2026-02-09"
+}
