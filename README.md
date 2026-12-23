@@ -2,9 +2,11 @@
 
 MYZ301 Derin Öğrenmeye Giriş dönem projesi. Hazırlayan: Yiğit Görkem Özer (240711006), Atatürk Üniversitesi.
 
+Depo: https://github.com/ygtgorkem/bist_proje
+
 20 BIST hissesinin ertesi gün kapanış fiyatı, tüm hisselerden birlikte öğrenen ortak bir LSTM/GRU modeliyle tahmin edilir ve iki basit yöntemle karşılaştırılır: persistence ("yarın = bugün") ve drift (ortalama yükseliş). Ayrıntılı sonuçlar ve yorumlar `report/final_rapor.pdf` içindedir.
 
-**Kısa sonuç:** Doğrulama setinde en iyi model persistence'tan %1.8 daha az hata yaptı. Ancak test setinde (piyasa %15 düştü) %9 daha kötü sonuç verdi. Test sonrası ek analizde göreli getiri sıralamasında zayıf bir sinyal bulundu. Bu analizde en iyi yöntem, son 10 ayla eğitilen LightGBM oldu.
+**Kısa sonuç:** Doğrulama setinde en iyi model persistence'tan %1.8 daha az hata yaptı. Ancak test setinde (piyasa %15 düştü) %9 daha kötü sonuç verdi. Test sonrası ek analizde göreli getiri sıralamasında zayıf bir sinyal bulundu. Bu analizde en iyi yöntem, son 10 ayla eğitilen LightGBM oldu. Hocanın önerdiği bölmede (ilk 10 ay + son 10 ayla eğitim, aradaki dönemde test) model persistence'a çok yaklaştı (hata oranı 1.008–1.023) ama yine geçemedi.
 
 ## Klasör yapısı
 
