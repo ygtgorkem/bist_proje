@@ -330,24 +330,24 @@ Doğrulama sonuçlarına göre ``sadece kapanış + BIST 100, 3 model ensemble'�
 \centering \small
 \caption{Final sonuçlar. Test sonucu tek seferlik ölçümdür.}
 \label{tab:final}
-\resizebox{\textwidth}{!}{\begin{tabular}{llcccccc}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccccc}
 \toprule
-Bölüm & Yöntem & MAE (TL) & RMSE (TL) & MAPE (\%) & RMSE oranı & Geçen & Yön (\%) \\
+Bölüm & Yöntem & MAE (TL) & MSE (TL$^2$) & RMSE (TL) & $R^2$ & MAPE (\%) & RMSE oranı & Geçen & Yön (\%) \\
 \midrule
-Doğrulama & Persistence & 2.118 & 3.705 & 1.64 & 1.000 & -- & -- \\
- & Drift & 2.127 & 3.696 & 1.64 & 0.998 & 18/20 & 51.5 \\
- & LSTM: sadece kapanış & 2.107 & 3.672 & 1.63 & 0.991 & 19/20 & 53.9 \\
- & \textbf{LSTM: kapanış + BIST 100} & 2.091 & 3.638 & 1.62 & \textbf{0.982} & 20/20 & \textbf{54.9} \\
+Doğrulama & Persistence & 2.118 & 13.73 & 3.705 & 0.9991 & 1.64 & 1.000 & -- & -- \\
+ & Drift & 2.127 & 13.66 & 3.696 & 0.9991 & 1.64 & 0.998 & 18/20 & 51.5 \\
+ & LSTM: sadece kapanış & 2.107 & 13.49 & 3.672 & 0.9991 & 1.63 & 0.991 & 19/20 & 53.9 \\
+ & \textbf{LSTM: kapanış + BIST 100} & 2.091 & 13.24 & 3.638 & 0.9991 & 1.62 & \textbf{0.982} & 20/20 & \textbf{54.9} \\
 \midrule
-Test & Persistence & 3.537 & 6.158 & 1.98 & 1.000 & -- & -- \\
- & Drift & 3.584 & 6.215 & 2.01 & 1.009 & 1/20 & 47.8 \\
- & LSTM: sadece kapanış & 3.586 & 6.210 & 2.01 & 1.008 & 5/20 & 47.7 \\
- & \textbf{LSTM: kapanış + BIST 100} & 3.931 & 6.710 & 2.23 & \textbf{1.090} & 0/20 & \textbf{48.2} \\
+Test & Persistence & 3.537 & 37.92 & 6.158 & 0.9984 & 1.98 & 1.000 & -- & -- \\
+ & Drift & 3.584 & 38.62 & 6.215 & 0.9984 & 2.01 & 1.009 & 1/20 & 47.8 \\
+ & LSTM: sadece kapanış & 3.586 & 38.56 & 6.210 & 0.9984 & 2.01 & 1.008 & 5/20 & 47.7 \\
+ & \textbf{LSTM: kapanış + BIST 100} & 3.931 & 45.03 & 6.710 & 0.9981 & 2.23 & \textbf{1.090} & 0/20 & \textbf{48.2} \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\textbf{Test setinde hiçbir model persistence'ı geçememiştir.} Final model RMSE'de \%9 daha kötü, yön doğruluğunda rastgeleden ayırt edilemez çıkmıştır. Doğrulamada en çok katkı sağlayan BIST 100 bilgisi, testte en çok zarar veren bilgi olmuştur. Daha basit olan ``sadece kapanış'' modeli testte drift seviyesinde kalmış, yani daha sağlam çıkmıştır.
+\textbf{Test setinde hiçbir model persistence'ı geçememiştir.} Final model RMSE'de \%9 daha kötü, yön doğruluğunda rastgeleden ayırt edilemez çıkmıştır. Doğrulamada en çok katkı sağlayan BIST 100 bilgisi, testte en çok zarar veren bilgi olmuştur. Daha basit olan ``sadece kapanış'' modeli testte drift seviyesinde kalmış, yani daha sağlam çıkmıştır. $R^2$ tüm yöntemlerde 0.998--0.999 çıkmış ve yöntemleri birbirinden ayırt etmemiştir; bu yüzden karşılaştırmada RMSE oranı kullanılmıştır.
 
 \subsection{Test sonrası ek analizler}
 
