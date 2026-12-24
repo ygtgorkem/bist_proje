@@ -238,7 +238,7 @@ Kayıp / optimizer & MSE / Adam~\cite{kingma2015}, öğrenme oranı 0.001 \\
 Batch / pencere & 128 / 30 gün \\
 Düzenlileştirme & Dropout 0.2, gradyan kırpma (norm $\le$ 1), erken durdurma (sabır 10, en fazla 100 epoch) \\
 Tekrar & Her ayar 3 seed (42, 43, 44); ensemble = 3 modelin tahmin ortalaması \\
-Ortam & Python 3.14, PyTorch 2.15.0, CPU (dizüstü bilgisayar, GPU yok) \\
+Ortam & Python 3.14, PyTorch~\cite{pytorch} 2.15.0, CPU (dizüstü bilgisayar, GPU yok) \\
 Kod & \texttt{src/} altındaki betikler; çalıştırma sırası README'de.\newline Depo: \url{https://github.com/ygtgorkem/bist_proje} \\
 \bottomrule
 \end{tabularx}
@@ -488,7 +488,7 @@ Kötü & ASTOR & 30.09.2026 & 209.30 & $-$9.97 & +8.09 & 20.06 & $-$2.79 \\
 \textbf{Hatalar neden oluştu?}
 \begin{itemize}
   \item \textbf{Dağılım kayması / rejim değişimi:} En kötü 5 tahminin tamamı Eylül--Ekim 2026'daki düşüş dönemindendir. Model bu iki ayda persistence'tan sırasıyla \%31 ve \%73 daha fazla hata yapmış; Ekim'de ortalama günlük +\%2.2 yükseliş tahmin ederken gerçek değişim $-$\%0.5 olmuştur. Şubat--Ağustos arasında ise oran 0.90--1.03'tür, yani model persistence ile neredeyse aynıdır.
-  \item \textbf{Ardışık taban günleri:} ASTOR ve EREGL üst üste tabana inerken model her seferinde güçlü bir toparlanma beklemiştir (ASTOR'da $-$\%10 günü için +\%8 tahmin). Bu, Bölüm~\ref{sec:xai}'de görülen ``düşüşten sonra toparlanma'' kuralının sonucudur.
+  \item \textbf{Ardışık taban günleri:} ASTOR ve EREGL üst üste tabana inerken model her seferinde güçlü bir toparlanma beklemiştir (ASTOR'un $-$\%10 düştüğü gün tahmin +\%8'di). Bu, Bölüm~\ref{sec:xai}'de görülen ``düşüşten sonra toparlanma'' kuralının sonucudur.
   \item \textbf{Veri kalitesi:} SASA'nın 2 Ekim'deki $-$\%15.7'lik değişimi \%10 sınırını aşmaktadır. Bu, SASA'da silinen geçersiz günler nedeniyle iki kayıt arasında birden fazla işlem gününün kalmasından kaynaklanıyor olabilir (gürültülü etiket).
   \item \textbf{Hareket büyüklüğü:} Model ortalama $\pm$\%0.74'lük değişim tahmin ederken gerçek ortalama $\pm$\%1.98'dir; büyük hareketleri öngörememektedir. Toplam hatanın \%45.7'si fiyatın \%2--5 oynadığı günlerden gelmektedir. Fiyatın \%1'den az değiştiği günlerde yön doğruluğu yalnızca \%43.3'tür.
 \end{itemize}

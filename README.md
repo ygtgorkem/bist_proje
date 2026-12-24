@@ -35,7 +35,7 @@ bist_proje/
 py -m pip install -r requirements.txt
 ```
 
-Ortam: Windows, Python 3.14, PyTorch 2.15.0, CPU (GPU gerekmez).
+Ortam: Windows, Python 3.14, PyTorch 2.15.0, CPU (GPU gerekmez). Hocanın önerdiği bölme deneyi (`hoca_bolme.py`) Linux, PyTorch 2.16, CPU ortamında aynı kod ve veriyle çalıştırıldı.
 
 ## Çalıştırma sırası
 
@@ -61,7 +61,7 @@ Tüm komutlar proje klasöründen çalıştırılır (`py` yerine sisteminizde `
 Tüm ayarlar `src/config.py` dosyasındadır:
 
 - Model: pencere 30 gün, 2 katman, 64 gizli birim, dropout 0.2
-- Eğitim: Adam (öğrenme oranı 0.001), batch 128, en fazla 100 epoch, erken durdurma (sabır 10)
+- Eğitim: MSE kaybı, Adam (öğrenme oranı 0.001), batch 128, en fazla 100 epoch, erken durdurma (sabır 10), gradyan kırpma (norm ≤ 1)
 - Seed: 42, 43, 44
 - Veri bölme (kronolojik): eğitim ≤ 13.05.2025, doğrulama ≤ 09.02.2026, test ≤ 11.11.2026
 
@@ -84,6 +84,6 @@ Tüm ayarlar `src/config.py` dosyasındadır:
 
 ## Yapay zekâ kullanımı
 
-Kodların yazılması, hata ayıklama ve raporun düzenlenmesinde bir yapay zekâ asistanından (Anthropic Claude) destek alınmıştır. Deneyler öğrencinin bilgisayarında çalıştırılmış, sonuçlar ve yorumlar öğrenci tarafından gözden geçirilmiştir. Ayrıntılar için raporun "Kısıtlar ve Yapılan Hatalar" bölümüne bakınız.
+Kodların yazılması, hata ayıklama ve raporun düzenlenmesinde bir yapay zekâ asistanından (Anthropic Claude) destek alınmıştır. Deneylerin büyük kısmı öğrencinin bilgisayarında çalıştırılmış; hocanın önerdiği bölme deneyi ise süre kısıtı nedeniyle asistanın bulut ortamında aynı kod ve veriyle çalıştırılmıştır. Deney kararları, sonuçlar ve yorumlar öğrenci tarafından gözden geçirilmiştir. Ayrıntılar için raporun "Kısıtlar ve Yapılan Hatalar" bölümüne bakınız.
 
 Bu çalışma yatırım tavsiyesi değildir.
